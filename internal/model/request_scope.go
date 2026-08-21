@@ -6,5 +6,6 @@ type RequestScope struct {
 }
 
 func (s *RequestScope) Reset() {
+	s.Tenant = ""
 	s.Labels = s.Labels[:0]
 }

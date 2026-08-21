@@ -28,5 +28,8 @@ func (p *requestScopePool) acquire(tenant string, labels []string) *model.Reques
 }
 
 func (p *requestScopePool) release(scope *model.RequestScope) {
+	// 归还前清空身份，避免下一个复用此对象的请求读到上一个请求的
+	// 租户与标签（尤其是 acquire 传入空 tenant/nil labels 时不会覆盖）。
+	scope.Reset()
 	p.pool.Put(scope)
 }
