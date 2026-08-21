@@ -25,8 +25,11 @@ type Notification struct {
 	AuditTrail []string `json:"audit_trail"`
 }
 
+// DeliveryEventKey 返回该通知针对本次投递上下文的稳定事件键。
+// 键只由通知 ID 与投递上下文（attemptKey）决定，不含时间戳或版本号，
+// 因此同一逻辑投递在重试时对外暴露的事件键保持不变，便于下游按键去重收敛到一次成功。
 func (n *Notification) DeliveryEventKey(attemptKey string) string {
-	return n.ID + ":" + attemptKey + ":" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	return n.ID + ":" + attemptKey
 }
 
 func (n *Notification) Validate() error {
@@ -72,6 +75,22 @@ func (n *Notification) MarkSent() {
 
 func (n *Notification) MarkFailed() {
 	n.Status = NotificationStatusFailed
+}
+
+// Clone 返回通知的深拷贝，避免调用方修改返回值时污染存储层中的对象。
+func (n *Notification) Clone() *Notification {
+	if n == nil {
+		return nil
+	}
+	c := *n
+	if n.SentAt != nil {
+		t := *n.SentAt
+		c.SentAt = &t
+	}
+	if n.AuditTrail != nil {
+		c.AuditTrail = append([]string(nil), n.AuditTrail...)
+	}
+	return &c
 }
 
 func BuildNotificationContent(alert *Alert, rule *AlertRule, metric *Metric) string {

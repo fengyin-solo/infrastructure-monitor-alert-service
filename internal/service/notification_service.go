@@ -90,15 +90,28 @@ func (s *Service) DeliverNotification(id, attemptKey string, publish func(string
 	if err != nil {
 		return nil, err
 	}
+
+	// 已经成功过：不重复投递，直接返回当前已收敛的成功状态。
+	if n.Status == model.NotificationStatusSent {
+		return n.Clone(), nil
+	}
+
+	// 先算出稳定的对外事件键（不含时间戳/版本号），重试复用同一个键。
+	eventKey := n.DeliveryEventKey(attemptKey)
+
+	// 先投递，投递成功后再落库成功状态与审计。
+	// 这样失败轮不会留下 sent 状态或成功审计，重试天然收敛到一次成功。
+	if err := publish(eventKey); err != nil {
+		// 失败轮保持原状态（pending/failed），不写成功审计，不持久化成功状态。
+		return n.Clone(), errors.Join(ErrNotificationPublish, err)
+	}
+
 	n.DeliveryVersion++
-	n.PublishedKey = n.DeliveryEventKey(attemptKey)
+	n.PublishedKey = eventKey
 	n.MarkSent()
 	n.AuditTrail = append(n.AuditTrail, "sent")
 	if err := s.store.UpdateNotification(n); err != nil {
 		return nil, err
 	}
-	if err := publish(n.PublishedKey); err != nil {
-		return nil, errors.Join(ErrNotificationPublish, err)
-	}
-	return n, nil
+	return n.Clone(), nil
 }

@@ -72,7 +72,7 @@ type deliveryAttemptRequest struct {
 }
 
 func deliveryKeyFromRequest(req deliveryAttemptRequest) string {
-	return ""
+	return req.AttemptKey
 }
 
 func (s *Server) updateNotificationStatus(w http.ResponseWriter, r *http.Request) {
