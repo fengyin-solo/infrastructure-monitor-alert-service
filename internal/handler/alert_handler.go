@@ -22,6 +22,11 @@ type createAlertRequest struct {
 	Status       string  `json:"status"`
 	Severity     string  `json:"severity"`
 	Description  string  `json:"description"`
+	Version      int64   `json:"version"`
+}
+
+func alertUpdateFromRequest(req createAlertRequest) model.Alert {
+	return model.Alert{Status: req.Status, TriggerValue: req.TriggerValue, Description: req.Description}
 }
 
 func (s *Server) createAlert(w http.ResponseWriter, r *http.Request) {
@@ -81,11 +86,7 @@ func (s *Server) updateAlert(w http.ResponseWriter, r *http.Request) {
 		httpx.BadRequest(w, "请求体解析失败: "+err.Error())
 		return
 	}
-	a, err := s.svc.UpdateAlert(id, model.Alert{
-		Status:       req.Status,
-		TriggerValue: req.TriggerValue,
-		Description:  req.Description,
-	})
+	a, err := s.svc.UpdateAlert(id, alertUpdateFromRequest(req))
 	if err != nil {
 		writeServiceError(w, err)
 		return

@@ -25,6 +25,17 @@ type Alert struct {
 	FiredAt      time.Time `json:"fired_at"`
 	ResolvedAt   *time.Time `json:"resolved_at,omitempty"`
 	Description  string    `json:"description"`
+	Version      int64     `json:"version"`
+	TransitionKey string   `json:"transition_key"`
+}
+
+func (a *Alert) ApplyTransition(to string, expectedVersion int64) error {
+	if !a.CanTransition(to) {
+		return NewValidationError("status", "告警状态不合法")
+	}
+	a.Status = to
+	a.TransitionKey = to + time.Now().String()
+	return nil
 }
 
 func (a *Alert) Validate() error {

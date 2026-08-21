@@ -28,6 +28,7 @@ func (s *Service) CreateAlert(input model.Alert) (*model.Alert, error) {
 		Severity:     input.Severity,
 		FiredAt:      time.Now(),
 		Description:  input.Description,
+		Version:      1,
 	}
 	if err := s.store.CreateAlert(a); err != nil {
 		return nil, err
@@ -71,7 +72,9 @@ func (s *Service) UpdateAlert(id string, input model.Alert) (*model.Alert, error
 		if !a.CanTransition(input.Status) {
 			return nil, model.NewValidationError("status", fmt.Sprintf("无法从 %s 切换到 %s", a.Status, input.Status))
 		}
-		a.Status = input.Status
+		if err := a.ApplyTransition(input.Status, input.Version); err != nil {
+			return nil, err
+		}
 		if input.Status == model.AlertStatusResolved {
 			now := time.Now()
 			a.ResolvedAt = &now
