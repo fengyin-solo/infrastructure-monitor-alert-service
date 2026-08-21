@@ -81,6 +81,7 @@ func (s *Service) evaluateRule(rule *model.AlertRule) error {
 			Severity:     rule.Severity,
 			FiredAt:      time.Now(),
 			Description:  fmt.Sprintf("规则 %s 触发，当前值 %.4f", rule.Name, value),
+			Version:      1,
 		}
 		if err := s.store.CreateAlert(alert); err != nil {
 			return err

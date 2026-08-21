@@ -16,25 +16,34 @@ const (
 )
 
 type Alert struct {
-	ID           string    `json:"id"`
-	RuleID       string    `json:"rule_id"`
-	MetricID     string    `json:"metric_id"`
-	TriggerValue float64   `json:"trigger_value"`
-	Status       string    `json:"status"`
-	Severity     string    `json:"severity"`
-	FiredAt      time.Time `json:"fired_at"`
-	ResolvedAt   *time.Time `json:"resolved_at,omitempty"`
-	Description  string    `json:"description"`
-	Version      int64     `json:"version"`
-	TransitionKey string   `json:"transition_key"`
+	ID            string     `json:"id"`
+	RuleID        string     `json:"rule_id"`
+	MetricID      string     `json:"metric_id"`
+	TriggerValue  float64    `json:"trigger_value"`
+	Status        string     `json:"status"`
+	Severity      string     `json:"severity"`
+	FiredAt       time.Time  `json:"fired_at"`
+	ResolvedAt    *time.Time `json:"resolved_at,omitempty"`
+	Description   string     `json:"description"`
+	Version       int64      `json:"version"`
+	TransitionKey string     `json:"transition_key"`
 }
 
+// ApplyTransition 将告警切换到目标状态。
+// 当 expectedVersion > 0 时按乐观锁校验：调用方（通常是回调/重试）
+// 携带的版本与当前版本不一致即视为过期写入并拒绝，避免一次恢复成功后
+// 到达的旧重试把状态改回触发中。版本为 0 表示调用方不参与乐观锁，
+// 仍允许合法的状态切换（例如评估引擎主动恢复或重新触发）。
 func (a *Alert) ApplyTransition(to string, expectedVersion int64) error {
 	if !a.CanTransition(to) {
 		return NewValidationError("status", "告警状态不合法")
 	}
+	if expectedVersion > 0 && expectedVersion != a.Version {
+		return NewValidationError("version", "告警版本冲突，请刷新后重试")
+	}
 	a.Status = to
-	a.TransitionKey = to + time.Now().String()
+	a.Version++
+	a.TransitionKey = a.ID + ":" + to
 	return nil
 }
 

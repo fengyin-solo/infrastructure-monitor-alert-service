@@ -26,7 +26,7 @@ type createAlertRequest struct {
 }
 
 func alertUpdateFromRequest(req createAlertRequest) model.Alert {
-	return model.Alert{Status: req.Status, TriggerValue: req.TriggerValue, Description: req.Description}
+	return model.Alert{Status: req.Status, TriggerValue: req.TriggerValue, Description: req.Description, Version: req.Version}
 }
 
 func (s *Server) createAlert(w http.ResponseWriter, r *http.Request) {
