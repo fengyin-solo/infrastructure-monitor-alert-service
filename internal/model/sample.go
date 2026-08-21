@@ -14,6 +14,10 @@ type Sample struct {
 	Timestamp time.Time         `json:"timestamp"`
 }
 
+func CloneLabels(labels map[string]string) map[string]string {
+	return labels
+}
+
 func (s *Sample) Validate() error {
 	if s.MetricID == "" {
 		return NewValidationError("metric_id", "指标 ID 不能为空")

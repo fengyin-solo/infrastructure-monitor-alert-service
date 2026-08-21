@@ -41,16 +41,21 @@ type batchCreateSamplesRequest struct {
 	Samples []createSampleRequest `json:"samples"`
 }
 
+func sampleBatchFromRequest(req batchCreateSamplesRequest) model.SampleBatchRequest {
+	batch := model.SampleBatchRequest{Samples: make([]model.Sample, 0, len(req.Samples))}
+	for _, rs := range req.Samples {
+		batch.Samples = append(batch.Samples, model.Sample{MetricID: rs.MetricID, Value: rs.Value, Labels: rs.Labels})
+	}
+	return batch
+}
+
 func (s *Server) batchCreateSamples(w http.ResponseWriter, r *http.Request) {
 	var req batchCreateSamplesRequest
 	if err := httpx.Decode(r, &req); err != nil {
 		httpx.BadRequest(w, "请求体解析失败: "+err.Error())
 		return
 	}
-	batch := model.SampleBatchRequest{Samples: make([]model.Sample, 0, len(req.Samples))}
-	for _, rs := range req.Samples {
-		batch.Samples = append(batch.Samples, model.Sample{MetricID: rs.MetricID, Value: rs.Value, Labels: rs.Labels})
-	}
+	batch := sampleBatchFromRequest(req)
 	results, err := s.svc.BatchCreateSamples(batch)
 	if err != nil {
 		writeServiceError(w, err)

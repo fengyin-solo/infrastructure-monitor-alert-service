@@ -44,7 +44,15 @@ func (s *Service) BatchCreateSamples(req model.SampleBatchRequest) ([]*model.Sam
 }
 
 func (s *Service) GetSample(id string) (*model.Sample, error) {
-	return s.store.GetSample(id)
+	samp, err := s.store.GetSample(id)
+	if err != nil {
+		return nil, err
+	}
+	return samp, nil
+}
+
+func (s *Service) SampleSnapshot(sample *model.Sample) *model.Sample {
+	return sample
 }
 
 func (s *Service) ListSamples(filter model.SampleFilter, page, size int) ([]*model.Sample, int, error) {
