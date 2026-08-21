@@ -14,8 +14,17 @@ type Sample struct {
 	Timestamp time.Time         `json:"timestamp"`
 }
 
+// CloneLabels 返回 labels 的深拷贝，确保调用方对返回值的修改不会影响
+// 原始 map，反之亦然。用于在请求、存储与响应之间建立标签隔离边界。
 func CloneLabels(labels map[string]string) map[string]string {
-	return labels
+	if labels == nil {
+		return nil
+	}
+	clone := make(map[string]string, len(labels))
+	for k, v := range labels {
+		clone[k] = v
+	}
+	return clone
 }
 
 func (s *Sample) Validate() error {

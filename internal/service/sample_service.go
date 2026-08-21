@@ -19,7 +19,7 @@ func (s *Service) CreateSample(input model.Sample) (*model.Sample, error) {
 		ID:        idgen.Hex(),
 		MetricID:  input.MetricID,
 		Value:     input.Value,
-		Labels:    input.Labels,
+		Labels:    model.CloneLabels(input.Labels),
 		Timestamp: time.Now(),
 	}
 	if err := s.store.CreateSample(samp); err != nil {
@@ -48,11 +48,24 @@ func (s *Service) GetSample(id string) (*model.Sample, error) {
 	if err != nil {
 		return nil, err
 	}
-	return samp, nil
+	return cloneSampleForRead(samp), nil
 }
 
+// SampleSnapshot 返回样本的独立快照，供异步消费方使用。
+// 即使调用方之后修改返回值或原样本，快照也保持不变。
 func (s *Service) SampleSnapshot(sample *model.Sample) *model.Sample {
-	return sample
+	return cloneSampleForRead(sample)
+}
+
+// cloneSampleForRead 在 service 读路径上再做一次拷贝，确保返回给 handler
+// 的对象与 store 内部缓存是两份数据，前一次响应的修改不会污染下一次查询。
+func cloneSampleForRead(samp *model.Sample) *model.Sample {
+	if samp == nil {
+		return nil
+	}
+	cp := *samp
+	cp.Labels = model.CloneLabels(samp.Labels)
+	return &cp
 }
 
 func (s *Service) ListSamples(filter model.SampleFilter, page, size int) ([]*model.Sample, int, error) {

@@ -44,7 +44,9 @@ type batchCreateSamplesRequest struct {
 func sampleBatchFromRequest(req batchCreateSamplesRequest) model.SampleBatchRequest {
 	batch := model.SampleBatchRequest{Samples: make([]model.Sample, 0, len(req.Samples))}
 	for _, rs := range req.Samples {
-		batch.Samples = append(batch.Samples, model.Sample{MetricID: rs.MetricID, Value: rs.Value, Labels: rs.Labels})
+		// 复制标签，切断与请求缓冲区的引用关系，避免后续修改请求
+		// 影响已转入 service 层的样本。
+		batch.Samples = append(batch.Samples, model.Sample{MetricID: rs.MetricID, Value: rs.Value, Labels: model.CloneLabels(rs.Labels)})
 	}
 	return batch
 }
