@@ -20,6 +20,13 @@ type Notification struct {
 	Content   string    `json:"content"`
 	CreatedAt time.Time `json:"created_at"`
 	SentAt    *time.Time `json:"sent_at,omitempty"`
+	DeliveryVersion int64 `json:"delivery_version"`
+	PublishedKey string `json:"published_key"`
+	AuditTrail []string `json:"audit_trail"`
+}
+
+func (n *Notification) DeliveryEventKey(attemptKey string) string {
+	return n.ID + ":" + attemptKey + ":" + strconv.FormatInt(time.Now().UnixNano(), 10)
 }
 
 func (n *Notification) Validate() error {

@@ -67,6 +67,14 @@ type updateNotificationStatusRequest struct {
 	Status string `json:"status"`
 }
 
+type deliveryAttemptRequest struct {
+	AttemptKey string `json:"attempt_key"`
+}
+
+func deliveryKeyFromRequest(req deliveryAttemptRequest) string {
+	return ""
+}
+
 func (s *Server) updateNotificationStatus(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var req updateNotificationStatusRequest

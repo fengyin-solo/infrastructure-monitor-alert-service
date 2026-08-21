@@ -1,12 +1,15 @@
 package service
 
 import (
+	"errors"
 	"sort"
 	"time"
 
 	"monitoralert/internal/model"
 	"monitoralert/pkg/idgen"
 )
+
+var ErrNotificationPublish = errors.New("通知发布失败")
 
 func (s *Service) CreateNotification(input model.Notification) (*model.Notification, error) {
 	if err := input.Validate(); err != nil {
@@ -80,4 +83,22 @@ func (s *Service) UpdateNotificationStatus(id string, status string) (*model.Not
 
 func (s *Service) DeleteNotification(id string) error {
 	return s.store.DeleteNotification(id)
+}
+
+func (s *Service) DeliverNotification(id, attemptKey string, publish func(string) error) (*model.Notification, error) {
+	n, err := s.store.GetNotification(id)
+	if err != nil {
+		return nil, err
+	}
+	n.DeliveryVersion++
+	n.PublishedKey = n.DeliveryEventKey(attemptKey)
+	n.MarkSent()
+	n.AuditTrail = append(n.AuditTrail, "sent")
+	if err := s.store.UpdateNotification(n); err != nil {
+		return nil, err
+	}
+	if err := publish(n.PublishedKey); err != nil {
+		return nil, errors.Join(ErrNotificationPublish, err)
+	}
+	return n, nil
 }
